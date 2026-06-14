@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git ls-tree:*)",
+      "Read(//c/Users/**)",
+      "Read(//d/home/**)",
+      "Bash(sed 's/ ||.*//')",
+      "Bash(flex --version)",
+      "Bash(bison --version)",
+      "Bash(cmake --version)",
+      "Bash(python3:*)",
+      "Bash(python:*)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(/tmp/test_plan.py:*)",
+      "Bash(/tmp/wp.py:*)",
+      "Bash(git checkout:*)"
+    ]
+  }
+}
