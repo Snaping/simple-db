@@ -5,8 +5,15 @@
 #include <unistd.h>
 #include <thread>
 #include <vector>
+#include <memory>
+#include <mutex>
 
 using namespace std;
+
+namespace simpledb {
+class Database;
+class Executor;
+}
 
 class DatabaseServer {
 private:
@@ -14,6 +21,10 @@ private:
     int port;
     bool running;
     vector<thread> client_threads;
+
+    std::unique_ptr<simpledb::Database> db_;
+    std::unique_ptr<simpledb::Executor> executor_;
+    std::mutex db_mutex_; // Phase 0 stopgap: serialize execution (replaced by 2PL locking in Phase 3)
 
     void handleClient(int client_socket);
     string processQuery(const string& query);

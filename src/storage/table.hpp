@@ -1,16 +1,18 @@
+#pragma once
+// A table's catalog entry: its name, column schema, and on-disk data file.
+// (The previous in-memory Page list lived here; real page storage is now
+// handled by HeapFile/DiskManager, so this is just metadata.)
+
 #include <string>
-#include <vector>
-#include "page.hpp"
 
-struct Column {
+#include "common/schema.hpp"
+
+namespace simpledb {
+
+struct TableSchema {
     std::string name;
-    enum Type { INT, VARCHAR, FLOAT, TIMESTAMP } type;
-    size_t size;  // For VARCHAR
+    Schema schema;
+    std::string file_path; // path to the table's heap data file
 };
 
-struct Table {
-    std::string name;
-    std::vector<Column> columns;
-    std::vector<Page> pages;
-    std::string file_path;  // Path to the table's data file
-};
+} // namespace simpledb

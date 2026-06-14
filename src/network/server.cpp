@@ -1,9 +1,17 @@
 #include "server.hpp"
 #include <iostream>
 #include <cstring>
+#include <algorithm>
+#include <cctype>
 #include <arpa/inet.h>
 
-DatabaseServer::DatabaseServer(int port) : port(port), running(false) {}
+#include "storage/database.hpp"
+#include "execution/executor.hpp"
+
+DatabaseServer::DatabaseServer(int port) : port(port), running(false) {
+    db_ = std::make_unique<simpledb::Database>("data");
+    executor_ = std::make_unique<simpledb::Executor>(*db_);
+}
 
 DatabaseServer::~DatabaseServer() {
     stop();
@@ -113,42 +121,40 @@ void DatabaseServer::handleClient(int client_socket) {
 }
 
 string DatabaseServer::processQuery(const string& query) {
-    // Basic query processor
-    string lowerQuery = query;
-    transform(lowerQuery.begin(), lowerQuery.end(), lowerQuery.begin(), ::tolower);
+    // Trim surrounding whitespace.
+    string q = query;
+    q.erase(0, q.find_first_not_of(" \t\r\n"));
+    size_t last = q.find_last_not_of(" \t\r\n");
+    if (last != string::npos) q.erase(last + 1);
+    else q.clear();
 
-    // Remove extra spaces
-    lowerQuery.erase(0, lowerQuery.find_first_not_of(" "));
-    lowerQuery.erase(lowerQuery.find_last_not_of(" ") + 1);
+    if (q.empty()) return "Empty query\n";
+
+    string lower = q;
+    transform(lower.begin(), lower.end(), lower.begin(),
+              [](unsigned char ch) { return static_cast<char>(::tolower(ch)); });
+
+    if (lower == "help") {
+        return "Available commands:\n"
+               "  CREATE TABLE t (col TYPE [(size)], ...)\n"
+               "  INSERT INTO t [(cols)] VALUES (...)\n"
+               "  SELECT * | cols FROM t [WHERE col <op> value]\n"
+               "  UPDATE t SET col = val [, ...] [WHERE ...]\n"
+               "  DELETE FROM t [WHERE ...]\n"
+               "  CREATE INDEX name ON t (col)\n"
+               "  DROP INDEX name\n"
+               "  HELP    - show this help\n"
+               "  \\q      - quit\n";
+    }
 
     string response;
-
-    if (lowerQuery.empty()) {
-        response = "Empty query";
-    }
-    // Handle SELECT
-    else if (lowerQuery.substr(0, 6) == "select") {
-        response = "SELECT operation not implemented yet\n";
-    }
-    // Handle CREATE
-    else if (lowerQuery.substr(0, 6) == "create") {
-        response = "CREATE operation not implemented yet\n";
-    }
-    // Handle INSERT
-    else if (lowerQuery.substr(0, 6) == "insert") {
-        response = "INSERT operation not implemented yet\n";
-    }
-    // Handle simple commands
-    else if (lowerQuery == "help") {
-        response = "Available commands:\n"
-                  "  SELECT - Query data\n"
-                  "  CREATE - Create table\n"
-                  "  INSERT - Insert data\n"
-                  "  HELP   - Show this help\n"
-                  "  \\q     - Quit\n";
-    }
-    else {
-        response = "Unknown command. Type 'help' for available commands.\n";
+    try {
+        // Phase 0: a single global lock serializes all statements. Phase 3
+        // replaces this with transaction-level 2PL locking.
+        lock_guard<mutex> lock(db_mutex_);
+        response = executor_->execute(q);
+    } catch (const exception& e) {
+        response = string("ERROR: ") + e.what() + "\n";
     }
 
     logMessage("Sending response: " + response);

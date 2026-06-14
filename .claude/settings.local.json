@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(g++ --version)",
+      "Bash(flex --version)",
+      "Bash(bison --version)",
+      "Bash(cmake --version)",
+      "Bash(make --version)",
+      "Bash(cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug)",
+      "Bash(cmake --build build --target simpledb_tests)",
+      "Bash(./simpledb_tests.exe)",
+      "Bash(echo \"EXIT CODE: $?\")",
+      "Bash(cmake --build build --target simpledb_tests simpledb_tests_phase1)",
+      "Bash(cmake --build build --target simpledb_tests simpledb_tests_phase1 simpledb_tests_phase2)"
+    ]
+  }
+}
